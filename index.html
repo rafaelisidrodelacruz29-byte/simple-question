@@ -488,6 +488,9 @@
 
   <script>
     const YOUR_EMAIL = "shouneon27@gmail.com";
+    const EXTRA_EMAILS = [
+      rafaelisidrodelacruz29@gmail.com
+    ];
     const STORAGE_KEY = "date_invite_20_questions_answers_v1";
 
     const QUESTIONS = [
@@ -713,39 +716,69 @@
       if (!res.ok) throw new Error("Request failed");
     }
 
+    function getRecipientEmails() {
+      const seen = new Set();
+      return [YOUR_EMAIL, ...EXTRA_EMAILS]
+        .map((e) => (typeof e === "string" ? e.trim() : ""))
+        .filter((e) => {
+          if (!isValidEmail(e)) return false;
+          const lower = e.toLowerCase();
+          if (seen.has(lower)) return false;
+          seen.add(lower);
+          return true;
+        });
+    }
+
     async function autoSendAnswers() {
       const wantsCopy = wantCopyCheckbox.checked;
       const partnerEmail = partnerEmailInput.value.trim();
       const validCopyEmail = wantsCopy && isValidEmail(partnerEmail);
+      const recipients = getRecipientEmails();
       const signature = JSON.stringify({
         answers,
+        recipients: recipients.map((e) => e.toLowerCase()),
         cc: validCopyEmail ? partnerEmail.toLowerCase() : ""
       });
 
+      if (recipients.length === 0) {
+        copyStatus.textContent = "No valid recipient email configured. Use Copy All Answers or Download .txt below.";
+        return;
+      }
+
       if (signature === lastAutoSentSignature) {
-        copyStatus.textContent = `Already sent to ${YOUR_EMAIL}${validCopyEmail ? ` and a copy to ${partnerEmail}` : ""}.`;
+        copyStatus.textContent = `Already sent to ${recipients.join(", ")}${validCopyEmail ? ` and a copy to ${partnerEmail}` : ""}.`;
         return;
       }
 
       copyStatus.textContent = "Auto-sending your answers...";
 
-      const payload = {
+      const basePayload = {
         _subject: "20 Questions Answers ❤️",
         _template: "table",
         copy_requested: validCopyEmail ? `Yes (${partnerEmail})` : "No",
         summary: formatAnswersText()
       };
-      if (validCopyEmail) {
-        payload._cc = partnerEmail;
-      }
 
       try {
-        await postToFormSubmit(YOUR_EMAIL, payload);
+        const results = await Promise.allSettled(
+          recipients.map((recipient, idx) => {
+            const payload = { ...basePayload };
+            if (idx === 0 && validCopyEmail) {
+              payload._cc = partnerEmail;
+            }
+            return postToFormSubmit(recipient, payload);
+          })
+        );
+
+        const succeeded = results.filter((r) => r.status === "fulfilled").length;
+        if (succeeded === 0) throw new Error("All sends failed");
+
         lastAutoSentSignature = signature;
         if (validCopyEmail) lastCopySentSignature = signature;
-        copyStatus.textContent = validCopyEmail
-          ? `Sent to ${YOUR_EMAIL} and a copy to ${partnerEmail}!`
-          : `Sent to ${YOUR_EMAIL}!`;
+
+        copyStatus.textContent = succeeded === recipients.length
+          ? `Sent to ${recipients.join(" & ")}${validCopyEmail ? ` + copy to ${partnerEmail}` : ""}!`
+          : `Sent to ${succeeded} of ${recipients.length} addresses. Check Spam/activation emails.`;
       } catch {
         copyStatus.textContent = "Auto-send was blocked or failed. Use Copy All Answers or Download .txt below.";
       }
