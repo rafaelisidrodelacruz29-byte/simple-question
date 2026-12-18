@@ -266,10 +266,17 @@
 
     #partnerEmailWrap {
       display: none;
+      margin-top: 6px;
     }
 
     #partnerEmailWrap.open {
       display: block;
+    }
+
+    .copy-send-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
     }
 
     button.btn {
@@ -280,6 +287,11 @@
       border-radius: 999px;
       cursor: pointer;
       transition: transform 0.18s ease, opacity 0.18s ease, background 0.2s ease;
+    }
+
+    button.btn-sm {
+      padding: 9px 18px;
+      font-size: 0.9rem;
     }
 
     button.btn:hover:not(:disabled) {
@@ -385,7 +397,7 @@
 <body>
   <canvas id="confettiCanvas"></canvas>
   <button id="musicToggle" type="button">🎵 Music: Off</button>
-  <audio id="bgMusic" src="song.mp3" loop preload="metadata"></audio>
+  <audio id="bgMusic" src="song.mp3" loop preload="auto" playsinline></audio>
 
   <!-- SCREEN 1: INTRODUCTION PAGE -->
   <section id="introScreen" class="screen active" aria-label="Introduction">
@@ -456,11 +468,13 @@
           placeholder="Enter your email address for your copy"
           aria-label="Your email address for a copy"
         >
+        <div class="copy-send-row">
+          <button id="sendCopyBtn" class="btn btn-primary btn-sm" type="button">Send Copy to Me</button>
+        </div>
       </div>
     </div>
 
     <div class="completion-actions">
-      <button id="sendEmailBtn" class="btn btn-primary" type="button">Send Answers via Email ♡</button>
       <button id="copyAllBtn" class="btn btn-copy" type="button">Copy All Answers</button>
       <button id="downloadTxtBtn" class="btn btn-secondary" type="button">Download .txt Copy</button>
       <button id="toggleReviewBtn" class="btn btn-secondary" type="button">Review My Answers</button>
@@ -505,7 +519,7 @@
     const startBtn = document.getElementById("startBtn");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
-    const sendEmailBtn = document.getElementById("sendEmailBtn");
+    const sendCopyBtn = document.getElementById("sendCopyBtn");
     const copyAllBtn = document.getElementById("copyAllBtn");
     const downloadTxtBtn = document.getElementById("downloadTxtBtn");
     const toggleReviewBtn = document.getElementById("toggleReviewBtn");
@@ -532,6 +546,8 @@
     let currentIndex = 0;
     let answers = loadAnswers();
     let audioUnavailable = false;
+    let lastAutoSentSignature = "";
+    let lastCopySentSignature = "";
 
     document.querySelectorAll(".hero-gif").forEach((img) => {
       img.addEventListener("error", () => img.classList.add("hidden"), { once: true });
@@ -630,6 +646,10 @@
         .replaceAll('"', "&quot;");
     }
 
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
     // --- Music controls ---
     function syncMusicLabel() {
       if (audioUnavailable) {
@@ -642,12 +662,18 @@
     function playBgMusic() {
       if (!bgMusic.getAttribute("src")) return;
       bgMusic.loop = true;
-      bgMusic.play().then(() => {
-        audioUnavailable = false;
-        syncMusicLabel();
-      }).catch(() => {
-        syncMusicLabel();
-      });
+      bgMusic.volume = 0.7;
+      const playPromise = bgMusic.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            audioUnavailable = false;
+            syncMusicLabel();
+          })
+          .catch(() => {
+            syncMusicLabel();
+          });
+      }
     }
 
     bgMusic.addEventListener("error", () => {
@@ -666,6 +692,57 @@
         syncMusicLabel();
       }
     });
+
+    // --- Email sending ---
+    async function postToFormSubmit(recipient, payload) {
+      const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(recipient)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Request failed");
+    }
+
+    async function autoSendAnswers() {
+      const wantsCopy = wantCopyCheckbox.checked;
+      const partnerEmail = partnerEmailInput.value.trim();
+      const validCopyEmail = wantsCopy && isValidEmail(partnerEmail);
+      const signature = JSON.stringify({
+        answers,
+        cc: validCopyEmail ? partnerEmail.toLowerCase() : ""
+      });
+
+      if (signature === lastAutoSentSignature) {
+        copyStatus.textContent = `Already sent to ${YOUR_EMAIL}${validCopyEmail ? ` and a copy to ${partnerEmail}` : ""}.`;
+        return;
+      }
+
+      copyStatus.textContent = "Auto-sending your answers...";
+
+      const payload = {
+        _subject: "20 Questions Answers ❤️",
+        _template: "table",
+        copy_requested: validCopyEmail ? `Yes (${partnerEmail})` : "No",
+        summary: formatAnswersText()
+      };
+      if (validCopyEmail) {
+        payload._cc = partnerEmail;
+      }
+
+      try {
+        await postToFormSubmit(YOUR_EMAIL, payload);
+        lastAutoSentSignature = signature;
+        if (validCopyEmail) lastCopySentSignature = signature;
+        copyStatus.textContent = validCopyEmail
+          ? `Sent to ${YOUR_EMAIL} and a copy to ${partnerEmail}!`
+          : `Sent to ${YOUR_EMAIL}!`;
+      } catch {
+        copyStatus.textContent = "Auto-send was blocked or failed. Use Copy All Answers or Download .txt below.";
+      }
+    }
 
     // --- Navigation ---
     startBtn.addEventListener("click", () => {
@@ -696,6 +773,7 @@
         copyStatus.textContent = "";
         showScreen(completeScreen);
         launchConfetti();
+        autoSendAnswers();
       }
     });
 
@@ -710,46 +788,38 @@
       if (wantCopyCheckbox.checked) partnerEmailInput.focus();
     });
 
-    sendEmailBtn.addEventListener("click", async () => {
-      const wantsCopy = wantCopyCheckbox.checked;
+    sendCopyBtn.addEventListener("click", async () => {
       const partnerEmail = partnerEmailInput.value.trim();
-
-      if (wantsCopy && (!partnerEmail || !partnerEmail.includes("@"))) {
+      if (!isValidEmail(partnerEmail)) {
         copyStatus.textContent = "Please enter a valid email address to receive your copy.";
         partnerEmailInput.focus();
         return;
       }
 
-      sendEmailBtn.disabled = true;
-      copyStatus.textContent = "Sending your answers...";
-
-      const payload = {
-        _subject: "20 Questions Answers ❤️",
-        _template: "table",
-        copy_requested: wantsCopy ? `Yes (${partnerEmail})` : "No",
-        summary: formatAnswersText()
-      };
-      if (wantsCopy) {
-        payload._cc = partnerEmail;
+      const signature = JSON.stringify({
+        answers,
+        cc: partnerEmail.toLowerCase()
+      });
+      if (signature === lastCopySentSignature) {
+        copyStatus.textContent = `A copy was already sent to ${partnerEmail}.`;
+        return;
       }
 
+      sendCopyBtn.disabled = true;
+      copyStatus.textContent = `Sending a copy to ${partnerEmail}...`;
+
       try {
-        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(YOUR_EMAIL)}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Accept": "application/json"
-          },
-          body: JSON.stringify(payload)
+        await postToFormSubmit(partnerEmail, {
+          _subject: "Your Copy: 20 Questions Answers ❤️",
+          _template: "table",
+          summary: formatAnswersText()
         });
-        if (!res.ok) throw new Error("Request failed");
-        copyStatus.textContent = wantsCopy
-          ? `Sent! Check ${YOUR_EMAIL} (and confirm FormSubmit activation if first time) + a copy for ${partnerEmail}.`
-          : `Sent to ${YOUR_EMAIL}! (Check inbox/Spam if this is your first FormSubmit activation.)`;
+        lastCopySentSignature = signature;
+        copyStatus.textContent = `Copy sent to ${partnerEmail}!`;
       } catch {
-        copyStatus.textContent = "Email send was blocked or failed. Use Copy All Answers or Download .txt below.";
+        copyStatus.textContent = "Could not send copy. Use Copy All Answers or Download .txt below.";
       } finally {
-        sendEmailBtn.disabled = false;
+        sendCopyBtn.disabled = false;
       }
     });
 
