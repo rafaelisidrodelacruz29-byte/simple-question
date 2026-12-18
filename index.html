@@ -430,19 +430,20 @@
 
     <textarea
       id="answerInput"
-      placeholder="Take your time... you can skip any question if you want."
+      placeholder="Write your answer here before continuing..."
       aria-label="Your answer"
     ></textarea>
 
     <div class="helper-row">
       <span id="answeredCount">0 of 20 answered</span>
-      <span id="saveState">Draft ready</span>
+      <span id="saveState">Required</span>
     </div>
 
     <div class="nav-actions">
       <button id="prevBtn" class="btn btn-secondary" type="button">Previous</button>
       <button id="nextBtn" class="btn btn-primary" type="button">Next ♡</button>
     </div>
+    <div id="quizStatus" class="status-text"></div>
   </section>
 
   <!-- SCREEN 4: COMPLETION PAGE -->
@@ -537,6 +538,7 @@
     const answerInput = document.getElementById("answerInput");
     const answeredCount = document.getElementById("answeredCount");
     const saveState = document.getElementById("saveState");
+    const quizStatus = document.getElementById("quizStatus");
     const copyStatus = document.getElementById("copyStatus");
     const reviewPanel = document.getElementById("reviewPanel");
 
@@ -598,16 +600,21 @@
       sectionTag.textContent = item.section;
       questionText.textContent = item.text;
       answerInput.value = answers[currentIndex] || "";
+      quizStatus.textContent = "";
 
       prevBtn.disabled = currentIndex === 0;
       nextBtn.textContent = currentIndex === QUESTIONS.length - 1 ? "See Summary ♡" : "Next ♡";
-      saveState.textContent = answers[currentIndex].trim() ? "Saved locally" : "Optional";
+      saveState.textContent = answers[currentIndex].trim() ? "Saved locally" : "Required";
       updateAnsweredCount();
     }
 
     function saveCurrentAnswer() {
       answers[currentIndex] = answerInput.value;
       persistAnswers();
+    }
+
+    function hasCurrentAnswer() {
+      return answerInput.value.trim().length > 0;
     }
 
     function formatAnswersText() {
@@ -618,7 +625,7 @@
         ""
       ];
       QUESTIONS.forEach((q, i) => {
-        const ans = (answers[i] || "").trim() || "(Skipped)";
+        const ans = (answers[i] || "").trim() || "(No answer)";
         lines.push(q.text);
         lines.push(`Answer: ${ans}`);
         lines.push("");
@@ -628,7 +635,7 @@
 
     function renderReviewPanel() {
       reviewPanel.innerHTML = QUESTIONS.map((q, i) => {
-        const ans = (answers[i] || "").trim() || "(Skipped)";
+        const ans = (answers[i] || "").trim() || "(No answer)";
         return `
           <div class="review-item">
             <div class="review-q">${escapeHtml(q.text)}</div>
@@ -752,7 +759,12 @@
       answerInput.focus();
     });
 
-    answerInput.addEventListener("input", saveCurrentAnswer);
+    answerInput.addEventListener("input", () => {
+      saveCurrentAnswer();
+      if (hasCurrentAnswer()) {
+        quizStatus.textContent = "";
+      }
+    });
 
     prevBtn.addEventListener("click", () => {
       saveCurrentAnswer();
@@ -764,6 +776,14 @@
 
     nextBtn.addEventListener("click", () => {
       saveCurrentAnswer();
+      if (!hasCurrentAnswer()) {
+        saveState.textContent = "Required";
+        quizStatus.textContent = "Please write an answer before moving on.";
+        answerInput.focus();
+        return;
+      }
+
+      quizStatus.textContent = "";
       if (currentIndex < QUESTIONS.length - 1) {
         renderQuestion(currentIndex + 1);
         answerInput.focus();
