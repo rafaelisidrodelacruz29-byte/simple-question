@@ -122,15 +122,17 @@
       font-weight: 600;
     }
 
-    .intro-copy {
+    .intro-copy,
+    .completion-copy {
       text-align: left;
       font-size: 1rem;
       line-height: 1.65;
       color: var(--orchid-mist);
-      margin: 0 0 24px;
+      margin: 0 0 22px;
     }
 
-    .intro-copy p {
+    .intro-copy p,
+    .completion-copy p {
       margin: 0 0 12px;
     }
 
@@ -184,27 +186,38 @@
       font-weight: 600;
     }
 
-    textarea {
+    textarea,
+    input[type="email"] {
       width: 100%;
-      min-height: 150px;
-      resize: vertical;
       border-radius: 16px;
       border: 1.5px solid rgba(230, 214, 247, 0.32);
       background: rgba(244, 236, 250, 0.94);
       color: var(--ink-dark);
       font-family: inherit;
       font-size: 1rem;
-      line-height: 1.55;
-      padding: 14px 16px;
       outline: none;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    textarea::placeholder {
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+      line-height: 1.55;
+      padding: 14px 16px;
+    }
+
+    input[type="email"] {
+      padding: 11px 14px;
+      margin-top: 10px;
+    }
+
+    textarea::placeholder,
+    input[type="email"]::placeholder {
       color: rgba(122, 92, 140, 0.72);
     }
 
-    textarea:focus {
+    textarea:focus,
+    input[type="email"]:focus {
       border-color: var(--magenta-haze);
       box-shadow: 0 0 0 4px rgba(214, 138, 207, 0.28);
     }
@@ -227,6 +240,38 @@
       margin-top: 20px;
     }
 
+    .copy-box {
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(230, 214, 247, 0.12);
+      border: 1px solid rgba(230, 214, 247, 0.28);
+      margin-bottom: 14px;
+    }
+
+    .copy-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 0.96rem;
+      color: var(--orchid-mist);
+    }
+
+    .copy-toggle input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--magenta-haze);
+    }
+
+    #partnerEmailWrap {
+      display: none;
+    }
+
+    #partnerEmailWrap.open {
+      display: block;
+    }
+
     button.btn {
       padding: 12px 24px;
       font-size: 1rem;
@@ -242,7 +287,7 @@
     }
 
     button.btn:disabled {
-      opacity: 0.45;
+      opacity: 0.5;
       cursor: not-allowed;
     }
 
@@ -264,18 +309,6 @@
       color: var(--ink-dark);
       font-weight: 700;
       box-shadow: 0 8px 20px rgba(244, 236, 250, 0.2);
-    }
-
-    .completion-copy {
-      text-align: left;
-      font-size: 1rem;
-      line-height: 1.65;
-      margin: 0 0 20px;
-      color: var(--orchid-mist);
-    }
-
-    .completion-copy p {
-      margin: 0 0 12px;
     }
 
     .completion-actions {
@@ -408,15 +441,30 @@
       <p>Thank you for taking the time to answer my questions.</p>
       <p>I hope you enjoyed answering them as much as I'll enjoy reading your answers.</p>
       <p>I know 20 questions aren't enough to discover everything about you, but I hope this is another little step toward understanding you better.</p>
-      <p>There's still so much I want to learn about you, and I'm looking forward to discovering those little things one day at a time.</p>
       <p>I love you! ❤️</p>
     </div>
 
+    <div class="copy-box">
+      <label class="copy-toggle">
+        <input id="wantCopyCheckbox" type="checkbox">
+        <span>Send me a copy of my answers too</span>
+      </label>
+      <div id="partnerEmailWrap">
+        <input
+          id="partnerEmailInput"
+          type="email"
+          placeholder="Enter your email address for your copy"
+          aria-label="Your email address for a copy"
+        >
+      </div>
+    </div>
+
     <div class="completion-actions">
+      <button id="sendEmailBtn" class="btn btn-primary" type="button">Send Answers via Email ♡</button>
       <button id="copyAllBtn" class="btn btn-copy" type="button">Copy All Answers</button>
+      <button id="downloadTxtBtn" class="btn btn-secondary" type="button">Download .txt Copy</button>
       <button id="toggleReviewBtn" class="btn btn-secondary" type="button">Review My Answers</button>
       <button id="backToQuizBtn" class="btn btn-secondary" type="button">Edit Answers</button>
-      <button id="finishBtn" class="btn btn-primary" type="button">Celebrate Again ♡</button>
     </div>
     <div id="copyStatus" class="status-text"></div>
 
@@ -424,89 +472,30 @@
   </section>
 
   <script>
+    const YOUR_EMAIL = "rafaelisidrodelacruz29@gmail.com";
     const STORAGE_KEY = "date_invite_20_questions_answers_v1";
 
     const QUESTIONS = [
-      {
-        section: "The Little Things About You",
-        text: "1. If I asked you to describe yourself without saying you're pretty, cute, or amazing (because I already know that HAHAHA), how would you describe the real you?"
-      },
-      {
-        section: "The Little Things About You",
-        text: "2. What are those little things that can instantly make your day better? Is it food, music, attention, cuddles, or maybe someone annoying you? HAHAHA!"
-      },
-      {
-        section: "The Little Things About You",
-        text: "3. If I wanted to surprise you with your favorite things, what should I know? Tell me about your favorite foods, drinks, colors, songs, movies, hobbies, and other little favorites."
-      },
-      {
-        section: "The Little Things About You",
-        text: "4. What's one thing you absolutely cannot stand? It could be a habit, attitude, situation, or even a small thing that easily gets on your nerves."
-      },
-      {
-        section: "Your Heart and Feelings",
-        text: "5. When you're having a bad day, do you prefer someone to comfort you, listen to you, give you space, or distract you? And how should I handle you during those moments?"
-      },
-      {
-        section: "Your Heart and Feelings",
-        text: "6. What makes you feel genuinely loved? Is it sweet words, thoughtful actions, quality time, physical affection, little surprises, or something else?"
-      },
-      {
-        section: "Your Heart and Feelings",
-        text: "7. Is there something about yourself that you wish people would understand more, but you rarely get the chance to explain?"
-      },
-      {
-        section: "Your Heart and Feelings",
-        text: "8. Are there things that make you uncomfortable, insecure, or sensitive that I should be more careful about? Don't worry, I'm not here to tease you about these. Promise. ❤️"
-      },
-      {
-        section: "Now, Let's Talk About Me HAHAHA!",
-        text: "9. Be honest! What was your very first impression of me? Did you find me interesting, annoying, handsome, weird, or a combination of everything? HAHAHA!"
-      },
-      {
-        section: "Now, Let's Talk About Me HAHAHA!",
-        text: "10. What's your favorite thing about me? It can be my appearance, personality, voice, attitude, little habits, or even something I don't realize I do."
-      },
-      {
-        section: "Now, Let's Talk About Me HAHAHA!",
-        text: "11. Okay, here's where you can expose me. What's one thing I do that annoys you, and what's something you secretly wish I would change?"
-      },
-      {
-        section: "Now, Let's Talk About Me HAHAHA!",
-        text: "12. What's something I do that makes you smile, blush, feel butterflies, or secretly makes you think, \"I really love this person\"?"
-      },
-      {
-        section: "Us, Together ❤️",
-        text: "13. In your own words, what does a happy and healthy relationship look like? What makes you feel that we're doing things right?"
-      },
-      {
-        section: "Us, Together ❤️",
-        text: "14. What's something you expect from me as your partner? Don't be shy about telling me. I want to know how I can love you the way you deserve."
-      },
-      {
-        section: "Us, Together ❤️",
-        text: "15. What's something I should never do if I don't want to hurt your feelings or disappoint you? Consider this my little reminder list. HAHAHA!"
-      },
-      {
-        section: "Us, Together ❤️",
-        text: "16. What's your favorite memory of us so far? And if we could make another unforgettable memory together, what would you want us to do?"
-      },
-      {
-        section: "A Little Deeper...",
-        text: "17. What's one big dream you really want to achieve? Something you hope to experience, accomplish, or become someday."
-      },
-      {
-        section: "A Little Deeper...",
-        text: "18. Imagine us a few years from now. What kind of life would you want us to have? What do you hope our relationship looks like?"
-      },
-      {
-        section: "A Little Deeper...",
-        text: "19. Is there something you wish I could understand about you without you having to explain it over and over again?"
-      },
-      {
-        section: "A Little Deeper...",
-        text: "20. Last question! If you could tell me something you've been keeping in your heart, whether it's something sweet, serious, funny, or even a little complaint about me, what would you say? No judgment. I want to hear it. ❤️"
-      }
+      { section: "The Little Things About You", text: "1. If I asked you to describe yourself without saying you're pretty, cute, or amazing (because I already know that HAHAHA), how would you describe the real you?" },
+      { section: "The Little Things About You", text: "2. What are those little things that can instantly make your day better? Is it food, music, attention, cuddles, or maybe someone annoying you? HAHAHA!" },
+      { section: "The Little Things About You", text: "3. If I wanted to surprise you with your favorite things, what should I know? Tell me about your favorite foods, drinks, colors, songs, movies, hobbies, and other little favorites." },
+      { section: "The Little Things About You", text: "4. What's one thing you absolutely cannot stand? It could be a habit, attitude, situation, or even a small thing that easily gets on your nerves." },
+      { section: "Your Heart and Feelings", text: "5. When you're having a bad day, do you prefer someone to comfort you, listen to you, give you space, or distract you? And how should I handle you during those moments?" },
+      { section: "Your Heart and Feelings", text: "6. What makes you feel genuinely loved? Is it sweet words, thoughtful actions, quality time, physical affection, little surprises, or something else?" },
+      { section: "Your Heart and Feelings", text: "7. Is there something about yourself that you wish people would understand more, but you rarely get the chance to explain?" },
+      { section: "Your Heart and Feelings", text: "8. Are there things that make you uncomfortable, insecure, or sensitive that I should be more careful about? Don't worry, I'm not here to tease you about these. Promise. ❤️" },
+      { section: "Now, Let's Talk About Me HAHAHA!", text: "9. Be honest! What was your very first impression of me? Did you find me interesting, annoying, handsome, weird, or a combination of everything? HAHAHA!" },
+      { section: "Now, Let's Talk About Me HAHAHA!", text: "10. What's your favorite thing about me? It can be my appearance, personality, voice, attitude, little habits, or even something I don't realize I do." },
+      { section: "Now, Let's Talk About Me HAHAHA!", text: "11. Okay, here's where you can expose me. What's one thing I do that annoys you, and what's something you secretly wish I would change?" },
+      { section: "Now, Let's Talk About Me HAHAHA!", text: "12. What's something I do that makes you smile, blush, feel butterflies, or secretly makes you think, \"I really love this person\"?" },
+      { section: "Us, Together ❤️", text: "13. In your own words, what does a happy and healthy relationship look like? What makes you feel that we're doing things right?" },
+      { section: "Us, Together ❤️", text: "14. What's something you expect from me as your partner? Don't be shy about telling me. I want to know how I can love you the way you deserve." },
+      { section: "Us, Together ❤️", text: "15. What's something I should never do if I don't want to hurt your feelings or disappoint you? Consider this my little reminder list. HAHAHA!" },
+      { section: "Us, Together ❤️", text: "16. What's your favorite memory of us so far? And if we could make another unforgettable memory together, what would you want us to do?" },
+      { section: "A Little Deeper...", text: "17. What's one big dream you really want to achieve? Something you hope to experience, accomplish, or become someday." },
+      { section: "A Little Deeper...", text: "18. Imagine us a few years from now. What kind of life would you want us to have? What do you hope our relationship looks like?" },
+      { section: "A Little Deeper...", text: "19. Is there something you wish I could understand about you without you having to explain it over and over again?" },
+      { section: "A Little Deeper...", text: "20. Last question! If you could tell me something you've been keeping in your heart, whether it's something sweet, serious, funny, or even a little complaint about me, what would you say? No judgment. I want to hear it. ❤️" }
     ];
 
     const introScreen = document.getElementById("introScreen");
@@ -516,10 +505,15 @@
     const startBtn = document.getElementById("startBtn");
     const prevBtn = document.getElementById("prevBtn");
     const nextBtn = document.getElementById("nextBtn");
+    const sendEmailBtn = document.getElementById("sendEmailBtn");
     const copyAllBtn = document.getElementById("copyAllBtn");
+    const downloadTxtBtn = document.getElementById("downloadTxtBtn");
     const toggleReviewBtn = document.getElementById("toggleReviewBtn");
     const backToQuizBtn = document.getElementById("backToQuizBtn");
-    const finishBtn = document.getElementById("finishBtn");
+
+    const wantCopyCheckbox = document.getElementById("wantCopyCheckbox");
+    const partnerEmailWrap = document.getElementById("partnerEmailWrap");
+    const partnerEmailInput = document.getElementById("partnerEmailInput");
 
     const questionCounter = document.getElementById("questionCounter");
     const progressPercent = document.getElementById("progressPercent");
@@ -539,7 +533,6 @@
     let answers = loadAnswers();
     let audioUnavailable = false;
 
-    // Hide missing GIFs gracefully instead of showing broken-image icons
     document.querySelectorAll(".hero-gif").forEach((img) => {
       img.addEventListener("error", () => img.classList.add("hidden"), { once: true });
     });
@@ -646,26 +639,37 @@
       musicToggle.textContent = bgMusic.paused ? "🎵 Music: Off" : "🎵 Music: On";
     }
 
+    function playBgMusic() {
+      if (!bgMusic.getAttribute("src")) return;
+      bgMusic.loop = true;
+      bgMusic.play().then(() => {
+        audioUnavailable = false;
+        syncMusicLabel();
+      }).catch(() => {
+        syncMusicLabel();
+      });
+    }
+
     bgMusic.addEventListener("error", () => {
-      audioUnavailable = true;
+      if (bgMusic.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+        audioUnavailable = true;
+      }
       syncMusicLabel();
     });
 
     musicToggle.addEventListener("click", () => {
       if (audioUnavailable) return;
       if (bgMusic.paused) {
-        bgMusic.play().then(syncMusicLabel).catch(() => {
-          audioUnavailable = true;
-          syncMusicLabel();
-        });
+        playBgMusic();
       } else {
         bgMusic.pause();
         syncMusicLabel();
       }
     });
 
-    // --- Navigation handlers ---
+    // --- Navigation ---
     startBtn.addEventListener("click", () => {
+      playBgMusic();
       renderQuestion(currentIndex);
       showScreen(quizScreen);
       answerInput.focus();
@@ -701,17 +705,75 @@
       answerInput.focus();
     });
 
-    copyAllBtn.addEventListener("click", async () => {
-      const text = formatAnswersText();
+    wantCopyCheckbox.addEventListener("change", () => {
+      partnerEmailWrap.classList.toggle("open", wantCopyCheckbox.checked);
+      if (wantCopyCheckbox.checked) partnerEmailInput.focus();
+    });
+
+    sendEmailBtn.addEventListener("click", async () => {
+      const wantsCopy = wantCopyCheckbox.checked;
+      const partnerEmail = partnerEmailInput.value.trim();
+
+      if (wantsCopy && (!partnerEmail || !partnerEmail.includes("@"))) {
+        copyStatus.textContent = "Please enter a valid email address to receive your copy.";
+        partnerEmailInput.focus();
+        return;
+      }
+
+      sendEmailBtn.disabled = true;
+      copyStatus.textContent = "Sending your answers...";
+
+      const payload = {
+        _subject: "20 Questions Answers ❤️",
+        _template: "table",
+        copy_requested: wantsCopy ? `Yes (${partnerEmail})` : "No",
+        summary: formatAnswersText()
+      };
+      if (wantsCopy) {
+        payload._cc = partnerEmail;
+      }
+
       try {
-        await navigator.clipboard.writeText(text);
-        copyStatus.textContent = "All 20 answers copied to clipboard! Paste them whenever you're ready.";
+        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(YOUR_EMAIL)}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error("Request failed");
+        copyStatus.textContent = wantsCopy
+          ? `Sent! Check ${YOUR_EMAIL} (and confirm FormSubmit activation if first time) + a copy for ${partnerEmail}.`
+          : `Sent to ${YOUR_EMAIL}! (Check inbox/Spam if this is your first FormSubmit activation.)`;
+      } catch {
+        copyStatus.textContent = "Email send was blocked or failed. Use Copy All Answers or Download .txt below.";
+      } finally {
+        sendEmailBtn.disabled = false;
+      }
+    });
+
+    copyAllBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(formatAnswersText());
+        copyStatus.textContent = "All 20 answers copied to clipboard!";
       } catch {
         reviewPanel.classList.add("open");
         toggleReviewBtn.textContent = "Hide Review";
         renderReviewPanel();
-        copyStatus.textContent = "Clipboard access was blocked—your answers are shown below to copy manually.";
+        copyStatus.textContent = "Clipboard blocked—answers are shown below to copy manually.";
       }
+    });
+
+    downloadTxtBtn.addEventListener("click", () => {
+      const blob = new Blob([formatAnswersText()], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "20-questions-answers.txt";
+      a.click();
+      URL.revokeObjectURL(url);
+      copyStatus.textContent = "Downloaded 20-questions-answers.txt.";
     });
 
     toggleReviewBtn.addEventListener("click", () => {
@@ -720,15 +782,7 @@
       toggleReviewBtn.textContent = isOpen ? "Hide Review" : "Review My Answers";
     });
 
-    finishBtn.addEventListener("click", () => {
-      if (!audioUnavailable && bgMusic.paused) {
-        bgMusic.play().then(syncMusicLabel).catch(() => {});
-      }
-      launchConfetti();
-      copyStatus.textContent = "Finished! Your answers remain saved locally on this device.";
-    });
-
-    // --- Confetti animation ---
+    // --- Confetti ---
     const canvas = document.getElementById("confettiCanvas");
     const ctx = canvas.getContext("2d");
     let particles = [];
